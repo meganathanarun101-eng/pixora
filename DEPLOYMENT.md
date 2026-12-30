@@ -19,8 +19,11 @@ The Vercel app is the Next.js project in `web/`.
      in chat or committed to source control.
    - `ADMIN_MOBILES`: comma-separated 10-digit mobile numbers allowed to
      request admin OTPs.
-7. Leave `DEMO_OTP_ENABLED` unset or set to `false` in Production. Demo OTP
-   responses are intentionally disabled in production.
+7. Leave `DEMO_OTP_ENABLED` unset or set to `false` in Production. For an
+   isolated Vercel Preview deployment only, demo OTP can be enabled by setting
+   `DEMO_OTP_ENABLED=true` and `DEMO_MOBILES` to comma-separated test numbers
+   under the **Preview** environment scope. Do not enable this on Production;
+   preview OTPs are returned to the browser for those allowlisted test numbers.
 8. Deploy. The database tables and starter products are initialized on the
    first API request.
 
@@ -46,8 +49,9 @@ npm install
 npm run dev
 ```
 
-To use the local demo OTP instead of an SMS provider, set `DEMO_OTP_ENABLED=true`
-in `.env.local` and leave `FAST2SMS_API_KEY` blank. Demo OTP mode is local-only.
+To use the local demo OTP instead of an SMS provider, set
+`DEMO_OTP_ENABLED=true`, add your test number to `DEMO_MOBILES`, and leave
+`FAST2SMS_API_KEY` blank in `.env.local`.
 
 ## Data migration note
 

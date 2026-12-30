@@ -1,10 +1,20 @@
 export async function sendSms(mobile: string, message: string) {
   const key = process.env.FAST2SMS_API_KEY?.trim();
   if (!key) {
-    if (process.env.NODE_ENV !== "production" && process.env.DEMO_OTP_ENABLED === "true") {
+    const demoMobiles = (process.env.DEMO_MOBILES ?? "")
+      .split(",")
+      .map((number) => number.trim())
+      .filter(Boolean);
+    const demoEnvironment =
+      process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV === "preview";
+    if (
+      demoEnvironment &&
+      process.env.DEMO_OTP_ENABLED === "true" &&
+      demoMobiles.includes(mobile)
+    ) {
       return { sent: false, mode: "demo" as const };
     }
-    throw new Error("SMS is not configured.");
+    throw new Error("SMS is not configured for this number or deployment.");
   }
 
   const response = await fetch("https://www.fast2sms.com/dev/bulkV2", {
