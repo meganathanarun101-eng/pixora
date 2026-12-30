@@ -53,6 +53,20 @@ const categories = [
   "Couples Combo",
 ];
 
+const demoProducts: Product[] = [
+  { id: 1, name: "Royal Gold Teak Frame (12x18)", category: "Frames", price: 899, shop: "A1 Frame Studio", wall_color: "Cream / White" },
+  { id: 2, name: "LED Infinity Couple Frame", category: "Frames", price: 1299, shop: "A1 Frame Studio", wall_color: "Dark / Grey" },
+  { id: 3, name: "Minimalist Black Matte Frame", category: "Frames", price: 599, shop: "A1 Frame Studio", wall_color: "Pastel / Yellow" },
+  { id: 4, name: "Ocean Wave Resin Wall Clock", category: "Resin Arts", price: 1850, shop: "Royal Resin Arts", wall_color: "White / Blue" },
+  { id: 5, name: "Customised Name Keychain Set", category: "Customised Gifts", price: 349, shop: "Royal Resin Arts", wall_color: "Any" },
+  { id: 6, name: "AI Pencil Sketch Portrait A3", category: "AI Pencil Art", price: 750, shop: "Pixel Magic Gifts", wall_color: "Any" },
+  { id: 7, name: "Ferrero Rocher Love Bouquet", category: "Chocolates", price: 1199, shop: "Pixel Magic Gifts", wall_color: "Any" },
+  { id: 8, name: "Best Friends Memory Mug", category: "Friends", price: 299, shop: "Pixel Magic Gifts", wall_color: "Any" },
+  { id: 9, name: "Anniversary Couple Combo Box", category: "Anniversary", price: 1999, shop: "A1 Frame Studio", wall_color: "Any" },
+  { id: 10, name: "Kids Superhero Photo Frame", category: "Kids", price: 649, shop: "Pixel Magic Gifts", wall_color: "Any" },
+  { id: 11, name: "Birthday Neon Photo Lamp", category: "Birthday", price: 999, shop: "Royal Resin Arts", wall_color: "Any" },
+];
+
 const shops = [
   {
     name: "A1 Frame Studio",
@@ -147,15 +161,15 @@ function ProductTile({ product, onOrder, signedIn }: {
   );
 }
 
-export default function PixoraClient() {
+export default function PixoraClient({ demoMode }: { demoMode: boolean }) {
   const [view, setView] = useState<View>("home");
   const [user, setUser] = useState<User | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(demoMode ? demoProducts : []);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [adminOrders, setAdminOrders] = useState<Order[]>([]);
   const [notifications, setNotifications] = useState<Notice[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!demoMode);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
@@ -179,23 +193,31 @@ export default function PixoraClient() {
   }), [category, products, search]);
 
   async function loadProducts() {
+    if (demoMode) {
+      setProducts(demoProducts);
+      return;
+    }
     setProducts(await api<Product[]>("/api/products"));
   }
 
   async function loadReviews() {
+    if (demoMode) return;
     setReviews(await api<Review[]>("/api/reviews"));
   }
 
   async function loadOrders() {
     if (!user) return;
+    if (demoMode) return;
     setOrders(await api<Order[]>(`/api/orders/${user.mobile}`));
   }
 
   async function loadAdminOrders() {
+    if (demoMode) return;
     setAdminOrders(await api<Order[]>("/api/admin/orders"));
   }
 
   useEffect(() => {
+    if (demoMode) return;
     let active = true;
     Promise.all([
       api<{ user: User | null }>("/api/auth/me"),
@@ -215,7 +237,7 @@ export default function PixoraClient() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [demoMode]);
 
   function navigate(nextView: View) {
     setView(nextView);
@@ -236,6 +258,17 @@ export default function PixoraClient() {
     setBusy(true);
     setError("");
     setNotice("");
+    if (demoMode) {
+      if (!/^\d{10}$/.test(mobile)) {
+        setError("Enter a valid 10-digit mobile number.");
+      } else {
+        setLoginRole("user");
+        setOtpSent(true);
+        setNotice("Preview demo OTP: 1234 (no SMS is sent).");
+      }
+      setBusy(false);
+      return;
+    }
     try {
       const result = await api<{ demo_otp?: string; sms_sent: boolean; message: string }>("/api/auth/send-otp", {
         method: "POST",
@@ -255,6 +288,20 @@ export default function PixoraClient() {
     event.preventDefault();
     setBusy(true);
     setError("");
+    if (demoMode) {
+      if (otp !== "1234") {
+        setError("For this Preview demo, enter 1234.");
+        setBusy(false);
+        return;
+      }
+      setUser({ mobile, role: "user", vip_active: false });
+      setLoginOpen(false);
+      setOtpSent(false);
+      setOtp("");
+      setNotice("Preview demo sign-in complete. No SMS or production account was used.");
+      setBusy(false);
+      return;
+    }
     try {
       const result = await api<User>("/api/auth/verify-otp", {
         method: "POST",
@@ -274,6 +321,13 @@ export default function PixoraClient() {
   }
 
   async function logout() {
+    if (demoMode) {
+      setUser(null);
+      setView("home");
+      setOrders([]);
+      setNotice("Signed out of Preview demo.");
+      return;
+    }
     await api("/api/auth/logout", { method: "POST" });
     setUser(null);
     setView("home");
@@ -286,6 +340,19 @@ export default function PixoraClient() {
       return;
     }
     setError("");
+    if (demoMode) {
+      const newOrder: Order = {
+        id: Date.now(),
+        item: product.name,
+        price: product.price,
+        shop: product.shop,
+        status: "Preview demo order",
+        time: new Date().toLocaleString(),
+      };
+      setOrders((current) => [newOrder, ...current]);
+      setNotice("Preview demo order added locally. No real order or SMS was created.");
+      return;
+    }
     try {
       const result = await api<{ message: string }>("/api/orders", {
         method: "POST",
@@ -338,6 +405,20 @@ export default function PixoraClient() {
     }
     const form = event.currentTarget;
     const data = new FormData(form);
+    if (demoMode) {
+      const stars = Number(data.get("stars"));
+      setReviews((current) => [{
+        id: Date.now(),
+        shop: String(data.get("shop") ?? ""),
+        user: user.mobile,
+        stars,
+        comment: String(data.get("comment") ?? ""),
+        date: new Date().toISOString().slice(0, 10),
+      }, ...current]);
+      setNotice("Preview demo review added locally; it was not published.");
+      form.reset();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -443,6 +524,7 @@ export default function PixoraClient() {
       </header>
 
       <main className="page-wrap">
+        {demoMode && <div className="notice" role="status">Preview demo · OTP is <strong>1234</strong> · No SMS, database, or real orders are used.</div>}
         {!user && view === "home" && (
           <section className="hero">
             <div>
