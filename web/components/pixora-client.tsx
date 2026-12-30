@@ -524,7 +524,6 @@ export default function PixoraClient({ demoMode }: { demoMode: boolean }) {
       </header>
 
       <main className="page-wrap">
-        {demoMode && <div className="notice" role="status">Preview demo · OTP is <strong>1234</strong> · No SMS, database, or real orders are used.</div>}
         {!user && view === "home" && (
           <section className="hero">
             <div>
@@ -556,8 +555,8 @@ export default function PixoraClient({ demoMode }: { demoMode: boolean }) {
           ))}
         </nav>
 
-        {error && <div className="notice error" role="alert">{error}</div>}
-        {notice && <div className="notice success" role="status" style={{ marginTop: 12 }}>{notice}</div>}
+        {!loginOpen && error && <div className="notice error" role="alert">{error}</div>}
+        {!loginOpen && notice && <div className="notice success" role="status" style={{ marginTop: 12 }}>{notice}</div>}
         {loading && <div className="empty" style={{ marginTop: 18 }}>Loading Pixora…</div>}
 
         {!loading && view === "home" && (
@@ -696,6 +695,12 @@ export default function PixoraClient({ demoMode }: { demoMode: boolean }) {
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setLoginOpen(false); setError(""); } }}>
           <section className="modal" aria-labelledby="login-title">
             <div className="row" style={{ justifyContent: "space-between" }}><div><div className="eyebrow">Welcome to Pixora</div><h2 id="login-title">Sign in with OTP</h2></div><button className="button-quiet" onClick={() => setLoginOpen(false)} aria-label="Close sign in">×</button></div>
+            {error && <div className="notice error" role="alert" style={{ marginTop: 14 }}>{error}</div>}
+            {otpSent && notice && (
+              <div className="notice success" role="status" style={{ marginTop: 14 }}>
+                {demoMode ? <>Demo OTP: <strong>1234</strong> (no SMS is sent).</> : notice}
+              </div>
+            )}
             <form className="form" onSubmit={otpSent ? verifyOtp : sendOtp}>
               <label className="field">Account type<select value={loginRole} onChange={(event) => setLoginRole(event.target.value as "user" | "admin")}><option value="user">Customer</option><option value="admin">Shop admin</option></select></label>
               <label className="field">Mobile number<input inputMode="numeric" autoComplete="tel-national" maxLength={10} value={mobile} onChange={(event) => setMobile(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="10-digit number" required /></label>
