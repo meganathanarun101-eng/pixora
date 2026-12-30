@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.db
+uploads/
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
