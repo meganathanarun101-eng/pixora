@@ -19,13 +19,14 @@ The Vercel app is the Next.js project in `web/`.
      in chat or committed to source control.
    - `ADMIN_MOBILES`: comma-separated 10-digit mobile numbers allowed to
      request admin OTPs.
-7. Leave `DEMO_OTP_ENABLED` unset or set to `false` in Production. For an
-   isolated Vercel Preview deployment only, demo OTP can be enabled by setting
-   `DEMO_OTP_ENABLED=true` and `DEMO_MOBILES` to comma-separated test numbers
-   under the **Preview** environment scope. Do not enable this on Production;
-   preview OTPs are returned to the browser for those allowlisted test numbers.
+7. Leave `DEMO_OTP_ENABLED` unset or set to `false` in Production.
 8. Deploy. The database tables and starter products are initialized on the
    first API request.
+
+Vercel Preview deployments automatically run in isolated demo mode: use OTP
+`1234`, browse the bundled sample products, and try local-only demo orders and
+reviews. No SMS, database, or Blob storage is used by this preview UI. This
+mode is disabled in Production.
 
 Generate a session secret locally in PowerShell without printing any existing
 credentials:
@@ -49,13 +50,12 @@ npm install
 npm run dev
 ```
 
-To use the local demo OTP instead of an SMS provider, set
-`DEMO_OTP_ENABLED=true`, add your test number to `DEMO_MOBILES`, and leave
-`FAST2SMS_API_KEY` blank in `.env.local`.
+To use the local demo mode instead of an SMS provider, set
+`DEMO_OTP_ENABLED=true` in `.env.local`; the demo OTP is `1234`.
 
 ## Data migration note
 
-This deployment creates a new Neon database and seeds the starter products.
+The Production deployment creates a new Neon database and seeds the starter products.
 It does not automatically migrate records from the local `pixora.db` SQLite
 file or media from the local `uploads/` folder. Export/import existing user,
 order, review, product, and media data separately before production use if it
